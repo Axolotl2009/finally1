@@ -1,0 +1,408 @@
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.4/dist/teachablemachine-image.min.js"></script>
+<!DOCTYPE html>
+
+<!DOCTYPE html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Sign Language Translator</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(to bottom, #87CEEB, #E6F7FF);
+  min-height: 100vh;
+  color: #003366;
+  text-align: center;
+}
+
+/* ===== Container ===== */
+.container {
+  padding: 40px 20px;
+}
+
+/* ===== Animated Dropdown Base ===== */
+.dropdown-wrapper {
+  position: fixed;
+  top: 20px;
+}
+
+.left {
+  left: 215px;
+}
+
+.right {
+  right: 215px;
+}
+
+.dropdown-button {
+  background: white;
+  padding: 12px 20px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: bold;
+  box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+  transition: 0.2s;
+}
+
+.dropdown-button:hover {
+  transform: scale(1.05);
+}
+
+.dropdown-content {
+  position: absolute;
+  top: 60px;
+  min-width: 220px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+  padding: 15px;
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition: all 0.3s ease;
+  text-align: left;
+  font-size: 0.95em;
+  line-height: 1.5;
+}
+
+/* Animation active */
+.dropdown-content.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+/* ===== Logos ===== */
+.logo-row {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin-bottom: 20px;
+}
+
+.logo {
+  width: 100px;
+}
+
+/* ===== Webcam ===== */
+#webcam {
+  border: 3px solid #003366;
+  border-radius: 15px;
+  transform: scaleX(-1);
+}
+
+/* ===== Buttons ===== */
+button {
+  font-size: 1.4em;
+  padding: 18px 45px;
+  margin: 20px;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+#confirm-btn {
+  background-color: #28a745;
+  color: white;
+}
+
+#confirm-btn:hover {
+  background-color: #218838;
+  transform: scale(1.05);
+}
+
+#clear-btn {
+  background-color: #dc3545;
+  color: white;
+}
+
+#clear-btn:hover {
+  background-color: #c82333;
+  transform: scale(1.05);
+}
+
+#confirmed-text {
+  font-size: 1.8em;
+  font-weight: bold;
+  margin-top: 25px;
+}
+
+/* ===== Signature ===== */
+.signature {
+  position: fixed;
+  bottom: 10px;
+  right: 15px;
+  font-size: 0.9em;
+  font-style: italic;
+  color: #003366aa;
+  /* ===== Language Dropdown Styling ===== */
+
+.language-section {
+  margin-top: 25px;
+}
+
+.language-section label {
+  display: block;
+  margin-bottom: 8px;
+  font-weight: bold;
+  font-size: 1.1em;
+  color: #003366;
+}
+
+.colorful-select {
+  padding: 12px 18px;
+  font-size: 1em;
+  border-radius: 25px;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(135deg, #00c6ff, #0072ff);
+  color: white;
+  font-weight: bold;
+  box-shadow: 0 6px 15px rgba(0, 114, 255, 0.4);
+  transition: all 0.3s ease;
+}
+
+.colorful-select:hover {
+  transform: scale(1.05);
+  box-shadow: 0 8px 20px rgba(0, 114, 255, 0.6);
+}
+
+.colorful-select option {
+  color: black; /* keeps dropdown readable */
+  background: white;
+}
+
+/* Translated text styling */
+#translated-text {
+  margin-top: 20px;
+  font-size: 1.6em;
+  font-weight: bold;
+  color: #002244;
+}
+
+}
+/* ===== Guide Dropdown Styling ===== */
+
+.guide-dropdown {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.guide-item {
+  text-align: center;
+  background: #f0f8ff;
+  padding: 8px;
+  border-radius: 10px;
+  transition: 0.2s;
+}
+
+.guide-item:hover {
+  transform: scale(1.05);
+  background: #d0ecff;
+}
+
+.guide-item img {
+  width: 100%;
+  max-height: 90px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.guide-item span {
+  display: block;
+  margin-top: 5px;
+  font-weight: bold;
+  font-size: 0.9em;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LEFT: About Us -->
+<div class="dropdown-wrapper left">
+  <div class="dropdown-button" onclick="toggleDropdown('aboutMenu')">
+    About Us
+  </div>
+  <div id="aboutMenu" class="dropdown-content">
+
+  <strong>Project Information</strong>
+  <hr style="margin: 8px 0;">
+
+  <div><strong>Developed By:</strong><br>
+  Moaz Mohamed</div>
+
+  <br>
+
+  <div><strong>School:</strong><br>
+  Teiba Distinguished School</div>
+
+  <br>
+
+  <div><strong>Supervised By:</strong><br>
+  Mr Hosaam<br>
+  Mr Mohamed El Alawadle</div>
+
+</div>
+</div>
+
+<!-- RIGHT: User Guide -->
+<div class="dropdown-wrapper right">
+  <div class="dropdown-button" onclick="toggleDropdown('guideMenu')">
+    User Guide
+  </div>
+  <div id="guideMenu" class="dropdown-content guide-dropdown">
+
+  <strong>User Guide – Supported Signs</strong>
+  <hr style="margin: 10px 0;">
+
+  <div class="guide-grid">
+
+    <div class="guide-item">
+      <img src="images/hello.jpg" alt="Hello">
+      <span>Hello</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/thankyou.jpg" alt="Thank You">
+      <span>Thank You</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/yes.jpg" alt="Yes">
+      <span>Yes</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/no.jpg" alt="No">
+      <span>No</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/help.jpg" alt="Help">
+      <span>Help</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/stop.jpg" alt="Stop">
+      <span>Stop</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/eat.jpg" alt="Eat">
+      <span>Eat</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/drink.jpg" alt="Drink">
+      <span>Drink</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/please.jpg" alt="Please">
+      <span>Please</span>
+    </div>
+
+    <div class="guide-item">
+      <img src="images/sorry.jpg" alt="Sorry">
+      <span>Sorry</span>
+    </div>
+
+  </div>
+
+</div>
+</div>
+
+<div class="container">
+
+  <!-- Logos -->
+  <div class="logo-row">
+    <img class="logo" src="logo1.png" alt="Logo 1">
+    <img class="logo" src="logo2.png" alt="Logo 2">
+  </div>
+
+  <!-- Webcam -->
+  <video id="webcam" width="400" height="300" autoplay playsinline></video>
+
+  <!-- Buttons -->
+  <div>
+    <button id="confirm-btn">✅ Confirm Sign</button>
+    <button id="clear-btn">🧹 Clear</button>
+  </div>
+
+  <!-- Confirmed Output -->
+  <div id="confirmed-text">
+    <div style="margin-top: 20px;">
+  <label for="languageSelect"><strong>Translate To:</strong></label>
+  <select id="languageSelect">
+    <option value="en">🇺🇸 English</option>
+    <option value="es">Spanish</option>
+    <option value="fr">French</option>
+    <option value="de">German</option>
+    <option value="it">Italian</option>
+    <option value="ar">Arabic</option>
+    <option value="zh-CN">Chinese</option>
+    <option value="ja">Japanese</option>
+  </select>
+</div>
+
+<div id="translated-text" style="font-size: 1.5em; margin-top: 15px;">
+  Translated: <span id="translated-output">...</span>
+</div>
+
+    
+  </div>
+
+</div>
+
+<!-- Signature -->
+<div class="signature">
+  Your Name<br>
+  Your School Name
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.4"></script>
+<script src="app.js"></script>
+
+<script>
+function toggleDropdown(id) {
+  const menu = document.getElementById(id);
+  const isOpen = menu.classList.contains("show");
+
+  // Close all dropdowns first
+  document.querySelectorAll(".dropdown-content").forEach(el => {
+    el.classList.remove("show");
+  });
+
+  if (!isOpen) {
+    menu.classList.add("show");
+  }
+}
+
+// Close when clicking outside
+document.addEventListener("click", function(e) {
+  if (!e.target.closest(".dropdown-wrapper")) {
+    document.querySelectorAll(".dropdown-content").forEach(el => {
+      el.classList.remove("show");
+    });
+  }
+});
+</script>
+
+</body>
+</html>
+
